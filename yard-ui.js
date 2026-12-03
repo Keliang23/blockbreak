@@ -1,0 +1,362 @@
+'use strict';
+const yardEntry=(()=>{
+  const entry=document.getElementById('entry'), photo=document.getElementById('entryPhoto');
+  function read(key){
+    try{return JSON.parse(localStorage.getItem(key));}catch{return null;}
+  }
+  function store(key,value){
+    try{localStorage.setItem(key,JSON.stringify(value));}catch{}
+  }
+  let shownKey='';
+  yardTour.opening.then(lot=>{
+    shownKey=lot.stage+':'+lot.seed+':'+lot.slot+':1';
+    photo.src='Openings/open-'+lot.stage+'-'+lot.slot+'-'+lot.variant+'.webp?v=methods5';
+    photo.hidden=false;
+    if(!ready)el('sceneName').textContent=sceneLabel(lot.name);
+  });
+  const pending=[];
+  let firstKey='',ready=false,failed=false;
+  const delay=setTimeout(()=>{
+    if(!ready&&!failed)document.getElementById('loading').hidden=false;
+  },1200);
+  function unit(w,h){return Math.min(w/1.25,h);}
+  entry.onpointerdown=e=>{
+    if(e.button!==0||failed||pending.length>=3)return;
+    const r=entry.getBoundingClientRect(),scale=unit(r.width,r.height);
+    const x=(e.clientX-r.left)/r.width,y=1-(e.clientY-r.top)/r.height;
+    pending.push([(x-.5)*r.width/scale,(y-.5)*r.height/scale]);
+  };
+  return {
+    hud:read('yard-entry-hud-v1'),
+    saveHud(data){store('yard-entry-hud-v1',data);},
+    frame(key){
+      if(!firstKey)firstKey=key;
+    },
+    finish(engine,canvas,playing){
+      if(ready||!engine||!firstKey)return false;
+      ready=true;clearTimeout(delay);
+      document.body.removeAttribute('data-boot');entry.hidden=true;
+      canvas.removeAttribute('aria-hidden');canvas.tabIndex=0;
+      document.getElementById('loading').hidden=true;
+      if(playing&&shownKey===firstKey){
+        const r=canvas.getBoundingClientRect(),scale=unit(r.width,r.height);
+        for(const [dx,dy] of pending){
+          const x=.5+dx*scale/r.width,y=.5+dy*scale/r.height;
+          engine.SendMessage('拆楼现场','EntryStrike',x.toFixed(6)+','+y.toFixed(6));
+        }
+      }
+      pending.length=0;
+      return true;
+    },
+    fail(){failed=true;clearTimeout(delay);}
+  };
+})();
+
+const el=id=>document.getElementById(id);
+const canvas=el('game');
+let language='zh-CN';
+try{
+  const stored=localStorage.getItem('yard-language');
+  if(yardText.languages.includes(stored))language=stored;
+}catch{}
+const t=(key,values)=>yardText.get(language,key,values);
+const levelLabel=n=>t('level',{n});
+const groupTitles={site:'yard',workshop:'workshop',touch:'touch',families:'families',landmarks:'landmarks',fiction:'fiction'};
+const sceneLabel=name=>window.yardAwards.modelName(name,language);
+let instance,muted=false,sceneReady=false;
+let work=null,noteTimer,impactTimer,currentPage='site';
+try{muted=localStorage.getItem('yard-muted')==='1';}catch{}
+
+function paintWorkshop(){
+  const {level,xp,next,reach,fragments,peak}=work;
+  el('shopLevel').textContent=levelLabel(level);
+  el('shopReach').textContent=reach==null?'—':(reach/100).toLocaleString(language,{minimumFractionDigits:2,maximumFractionDigits:2})+'×';
+  el('shopFragments').textContent=fragments??'—';
+  el('growthNote').textContent=level>=peak?t('peakStrength'):t('nextStrength',{n:next-xp});
+}
+function syncSound(){
+  const b=el('sound');b.setAttribute('aria-pressed',String(!muted));
+  b.setAttribute('aria-label',t(muted?'soundOn':'soundOff'));
+  b.title=b.getAttribute('aria-label');
+  if(sceneReady)instance?.SendMessage('拆楼现场','SetMuted',muted?'1':'0');
+}
+el('sound').onclick=()=>{
+  muted=!muted;try{localStorage.setItem('yard-muted',muted?'1':'0');}catch{}
+  syncSound();if(currentPage==='site')canvas.focus();
+};
+const tabs=Array.from(el('desk').querySelectorAll('[data-tab]'));
+function showPage(next){
+  if(next===currentPage)return;
+  const wasPlaying=currentPage==='site',playing=next==='site';
+  currentPage=next;document.body.dataset.page=next;
+  el('scene').inert=!playing;
+  el('shopPage').hidden=next!=='shop';el('awardPage').hidden=next!=='award';
+  for(const tab of tabs){
+    if(tab.dataset.tab===next)tab.setAttribute('aria-current','page');
+    else tab.removeAttribute('aria-current');
+  }
+  if(playing!==wasPlaying)instance?.SendMessage('拆楼现场','Workshop',playing?'0':'1');
+  if(next==='shop'){paintWorkshop();}
+  if(next==='award')paintAwards();
+  if(playing)canvas.focus({preventScroll:true});
+  else el(next==='shop'?'shopTitle':'awardTitle').focus({preventScroll:true});
+}
+tabs.forEach((tab,index)=>{
+  tab.onclick=()=>showPage(tab.dataset.tab);
+  tab.onkeydown=e=>{
+    if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+    e.preventDefault();
+    const next=tabs[(index+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length];
+    showPage(next.dataset.tab);next.focus();
+  };
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!utilityPanelOpen()&&currentPage!=='site'){e.preventDefault();showPage('site');}
+});
+const awardBook=window.yardAwards;
+const groupProgress=new Map(),groupScroll=new Map();
+let awardGroup=awardBook.groups[0][0],builtGroup=null,awardRows=[];
+let latestAwards='{}',readAwards=null,awardState={},previousSceneName='';
+const awardButtons=awardBook.groups.map(([id,label])=>{
+  const button=document.createElement('button');
+  button.type='button';button.textContent=label;button.setAttribute('aria-controls','awardScroll');
+  button.onclick=()=>{
+    if(awardGroup===id)return;
+    groupScroll.set(awardGroup,el('awardScroll').scrollTop);
+    awardGroup=id;paintAwards();
+  };
+  el('awardGroups').append(button);return button;
+});
+function awardRow(goal){
+  const row=document.createElement('li');row.className='achievement';
+  if(goal.discovery)row.classList.add('discovery');
+  const mark=document.createElement('span');mark.className='medal';mark.setAttribute('aria-hidden','true');
+  const copy=document.createElement('span');copy.className='description';
+  const [name,condition]=awardBook.describe(goal,language);
+  const title=document.createElement('b');title.textContent=name;copy.append(title);
+  if(!goal.discovery){const detail=document.createElement('small');detail.textContent=condition;copy.append(detail);}
+  const tally=document.createElement('span');tally.className='tally';
+  row.append(mark,copy,tally);
+  return {goal,row,tally,value:-1};
+}
+function paintAwards(){
+  const rebuilt=builtGroup!==awardGroup;
+  const dirty=readAwards!==latestAwards;
+  if(!rebuilt&&!dirty)return;
+  if(dirty){
+    readAwards=latestAwards;
+    try{
+      const next=JSON.parse(latestAwards);
+      if(next&&typeof next==='object'&&!Array.isArray(next))awardState=next;
+    }catch{}
+    groupProgress.clear();let earned=0;
+    for(const goal of awardBook.goals){
+      const pair=groupProgress.get(goal.group)||[0,0];
+      pair[1]++;
+      if(awardBook.progress(goal,awardState)===goal.target){earned++;pair[0]++;}
+      groupProgress.set(goal.group,pair);
+    }
+    el('earned').textContent=t('unlocked',{n:earned+' / '+awardBook.goals.length});
+  }
+  if(rebuilt){
+    builtGroup=awardGroup;
+    const fragment=document.createDocumentFragment();
+    awardRows=awardBook.goals.filter(goal=>goal.group===awardGroup).map(awardRow);
+    for(const entry of awardRows)fragment.append(entry.row);
+    el('achievements').replaceChildren(fragment);
+  }
+  awardBook.groups.forEach(([id,label],i)=>{
+    const pair=groupProgress.get(id);
+    const button=awardButtons[i],selected=id===awardGroup;
+    button.setAttribute('aria-pressed',String(selected));
+    button.textContent=t(groupTitles[id]);
+    if(selected)el('awardSection').textContent=button.textContent+'　'+pair[0]+' / '+pair[1];
+  });
+  for(const entry of awardRows){
+    const {goal,row,tally}=entry,value=awardBook.progress(goal,awardState);
+    if(value===entry.value)continue;
+    entry.value=value;
+    const complete=value===goal.target;
+    row.classList.toggle('complete',complete);
+    tally.textContent=goal.discovery?t(complete?'cleared':'undiscovered'):value+' / '+goal.target;
+  }
+  if(rebuilt)el('awardScroll').scrollTop=groupScroll.get(awardGroup)||0;
+}
+window.yardAchievements=(name,stateJSON)=>{
+  const scene=name||'';
+  if(scene!==previousSceneName){previousSceneName=scene;el('sceneName').textContent=sceneLabel(scene);}
+  if(typeof stateJSON!=='string'||stateJSON===latestAwards)return;
+  latestAwards=stateJSON;
+  if(currentPage==='award')paintAwards();
+};
+window.yardHud=(damage,canLeave,level,xp,next,reach,fragments,peak)=>{
+  if(!sceneReady){sceneReady=true;if(instance)setTimeout(syncSound,0);}
+  el('mast').hidden=el('desk').hidden=el('goal').hidden=false;
+  el('progress').value=damage;
+  el('nextLot').hidden=!canLeave;
+  el('level').textContent=levelLabel(level);
+  el('xp').max=next;el('xp').value=xp;el('stats').textContent=xp+' / '+next;
+  work={level,xp,next,reach,fragments,peak};
+  queueHudSave();
+  if(currentPage==='shop')paintWorkshop();
+};
+let changingLot=false;
+for(const button of el('nextLot').querySelectorAll('button')){
+  button.onclick=async()=>{
+    if(changingLot||!instance||el('nextLot').hidden)return;
+    changingLot=true;
+    try{
+      await yardTour.next();
+      instance.SendMessage('拆楼现场','NextBuilding');
+      if(currentPage==='site'&&!utilityPanelOpen())canvas.focus({preventScroll:true});
+    }finally{changingLot=false;}
+  };
+}
+window.yardNote=(s,d)=>{
+  clearTimeout(noteTimer);el('note').textContent=s==='轻点楼身'?t('tap'):s;el('note').hidden=false;
+  noteTimer=setTimeout(()=>el('note').hidden=true,d*1000);
+};
+window.yardImpact=(x,y)=>{
+  const b=el('burst'),r=canvas.getBoundingClientRect();
+  clearTimeout(impactTimer);
+  b.style.left=(r.left+x*r.width)+'px';b.style.top=(r.top+(1-y)*r.height)+'px';
+  b.hidden=false;b.style.animation='none';void b.offsetWidth;b.style.animation='';
+  impactTimer=setTimeout(()=>{b.hidden=true;},350);
+};
+canvas.oncontextmenu=e=>e.preventDefault();
+let hudTimer;
+function saveHud(){
+  if(sceneReady&&work)yardEntry.saveHud({work,state:latestAwards});
+}
+function queueHudSave(){clearTimeout(hudTimer);hudTimer=setTimeout(saveHud,350);}
+window.addEventListener('pagehide',saveHud);
+const previous=yardEntry.hud;
+work={level:1,xp:0,next:14,reach:null,fragments:null,peak:16};
+if(previous?.work&&Number.isInteger(previous.work.level)){
+  const {level,xp,next,reach,fragments,peak}=previous.work;
+  Object.assign(work,{level,xp,next,reach,fragments,peak:peak??16});
+  latestAwards=typeof previous.state==='string'?previous.state:'{}';
+}
+el('level').textContent=work.level+' 级';el('xp').max=work.next;el('xp').value=work.xp;
+el('stats').textContent=work.xp+' / '+work.next;
+syncSound();
+el('retry').onclick=()=>location.reload();
+function loadFailed(){yardEntry.fail();el('loading').hidden=false;el('loadMessage').textContent=t('failed');el('bar').hidden=true;el('retry').hidden=false;}
+function enterScene(){
+  const playing=currentPage==='site'&&!utilityPanelOpen();
+  if(!yardEntry.finish(instance,canvas,playing))return;
+  syncSound();
+  if(el('seedPanel').open)refreshSeed();
+  if(playing)canvas.focus({preventScroll:true});
+  else {instance.SendMessage('拆楼现场','Workshop','1');if(currentPage==='shop')paintWorkshop();}
+}
+window.yardFrame=key=>{yardEntry.frame(key);enterScene();};
+function startYard(u){instance=u;enterScene();}
+
+function utilityPanelOpen(){return Boolean(document.querySelector('.utility-panel[open]'));}
+const languagePanel=el('languagePanel');
+const languageOptions=[...languagePanel.querySelectorAll('[data-language]')];
+const seedPanel=el('seedPanel'),seedInput=el('seedInput');
+function seedStatus(key=''){
+  el('seedStatus').hidden=!key;
+  el('seedStatus').textContent=key?t(key):'';
+}
+function refreshSeed(){
+  el('currentSeed').value=yardTour.code||'';
+  el('copySeed').disabled=!yardTour.code;
+  el('recreate').disabled=!instance||!sceneReady||changingLot||!seedInput.value.trim();
+  if(!instance||!sceneReady)seedStatus('waitSeed');
+  else if(!seedInput.getAttribute('aria-invalid'))seedStatus();
+}
+seedInput.addEventListener('input',()=>{
+  seedInput.removeAttribute('aria-invalid');refreshSeed();
+});
+el('copySeed').onclick=async()=>{
+  const input=el('currentSeed');
+  if(!input.value)return;
+  try{
+    await navigator.clipboard.writeText(input.value);
+    seedStatus('copied');
+  }catch{
+    input.focus();input.select();
+    seedStatus('selectCopy');
+  }
+};
+el('replaySeed').onsubmit=async event=>{
+  event.preventDefault();
+  if(el('recreate').disabled)return;
+  const code=seedInput.value.trim();
+  if(!yardTour.parse(code)){
+    seedInput.setAttribute('aria-invalid','true');seedStatus('invalidSeed');seedInput.focus();return;
+  }
+  changingLot=true;el('recreate').disabled=true;
+  try{
+    const lot=await yardTour.replay(code);
+    if(!lot){seedInput.setAttribute('aria-invalid','true');seedStatus('invalidSeed');return;}
+    instance.SendMessage('拆楼现场','ReplayBuilding');
+    previousSceneName=lot.name;el('sceneName').textContent=sceneLabel(lot.name);
+    seedInput.value='';seedPanel.close();showPage('site');
+  }finally{changingLot=false;refreshSeed();}
+};
+yardTour.opening.then(()=>{if(seedPanel.open)refreshSeed();});
+function renderTerms(){
+  const container=el('termsSections');
+  const sections=window.yardTerms[language].map(([heading,...paragraphs],index)=>{
+    const section=document.createElement('details'),title=document.createElement('summary');
+    title.textContent=heading;section.append(title);
+    section.open=container.children[index]?.open??(index===0);
+    for(const text of paragraphs){
+      const p=document.createElement('p');p.textContent=text;section.append(p);
+    }
+    if(index===2){
+      const email=document.createElement('a');
+      email.textContent='keliangzhu42@gmail.com';email.href='mailto:'+email.textContent;section.append(email);
+    }
+    return section;
+  });
+  container.replaceChildren(...sections);
+}
+for(const opener of el('siteFooter').querySelectorAll('[aria-controls]')){
+  const panel=el(opener.getAttribute('aria-controls'));
+  opener.onclick=()=>{
+    panel.showModal();
+    if(panel===languagePanel)panel.querySelector('[aria-pressed="true"]').focus();
+    if(panel===seedPanel){seedInput.removeAttribute('aria-invalid');refreshSeed();}
+    if(currentPage==='site')instance?.SendMessage('拆楼现场','Workshop','1');
+  };
+  panel.onclose=()=>{
+    if(currentPage==='site')instance?.SendMessage('拆楼现场','Workshop','0');
+    opener.focus({preventScroll:true});
+  };
+}
+const staticText=[...document.querySelectorAll('[data-text]')].map(e=>[e,e.dataset.text]);
+const textIds={shopTitle:'workshop',awardTitle:'awards',retry:'retry'};
+for(const [id,key] of Object.entries(textIds))staticText.push([el(id),key]);
+const labelIds=['xp','scene','game','progress','bar','awardGroups','desk'];
+const accessible=[...labelIds.map(id=>[el(id),id]),[el('entry'),'scene'],...Array.from(document.querySelectorAll('[data-label]'),e=>[e,e.dataset.label])];
+function applyLanguage(){
+  document.documentElement.lang=language;document.title=t('brand1')+t('brand2');
+  for(const option of languageOptions){
+    const selected=option.dataset.language===language;
+    option.setAttribute('aria-pressed',String(selected));
+    if(selected)el('currentLanguage').textContent=option.textContent;
+  }
+  for(const [node,key] of staticText)node.textContent=t(key);
+  for(const [node,key] of accessible)node.setAttribute('aria-label',t(key));
+  seedInput.placeholder=t('seedPlaceholder');
+  renderTerms();
+  el('openPrivacy').title=el('openPrivacy').getAttribute('aria-label');
+  el('level').textContent=levelLabel(work.level);el('sceneName').textContent=sceneLabel(previousSceneName||yardTour.current?.name||'');
+  el('loadMessage').textContent=t(el('retry').hidden?'loading':'failed');
+  el('note').hidden=true;syncSound();
+  readAwards=null;builtGroup=null;
+  if(currentPage==='award')paintAwards();if(currentPage==='shop')paintWorkshop();
+}
+for(const option of languageOptions)option.onclick=()=>{
+  language=option.dataset.language;
+  try{localStorage.setItem('yard-language',language);}catch{}
+  applyLanguage();
+  languagePanel.close();
+};
+applyLanguage();
+

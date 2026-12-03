@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f6ef">
+<title>拆楼现场</title>
+<link rel="preload" as="script" href="Build/f6c7913eacb88ef7b50c6d2de7e7c3ed.loader.js">
+<link rel="stylesheet" href="Fonts/fonts.css"><link rel="stylesheet" href="yard.css?v=levels1"><link rel="license" href="audio-license.txt">
+</head>
+<body data-page="site" data-boot>
+<header id="mast">
+  <h1><span data-text="brand1">拆楼</span><span class="title-end" data-text="brand2">现场</span></h1>
+  <div class="level-line"><b id="level">1 级</b><div class="xp-track"><progress id="xp" value="0" max="1" aria-label="升级经验"></progress></div><span id="stats"></span></div>
+</header>
+<button id="sound" aria-label="关闭声音" aria-pressed="true" title="关闭声音"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i></button>
+<main>
+  <section id="scene" aria-label="拆除现场">
+    <canvas id="game" tabindex="-1" aria-hidden="true" aria-label="点击建筑拆除"></canvas>
+    <div id="entry" role="img" aria-label="拆除现场"><img id="entryPhoto" alt="" fetchpriority="high" hidden></div>
+    <div id="nextLot" hidden>
+      <button class="next-left" type="button" aria-label="下一栋" data-label="nextBuilding"><span aria-hidden="true"></span></button>
+      <button class="next-right" type="button" aria-label="下一栋" data-label="nextBuilding"><span aria-hidden="true"></span></button>
+    </div>
+    <div id="goal"><div class="site-line"><span id="sceneName"></span></div><progress id="progress" max="100" value="0" aria-label="拆除进度"></progress></div>
+    <div id="loading" role="status" hidden><span id="loadMessage">载入中</span><progress id="bar" max="1" value="0" aria-label="载入进度"></progress><button id="retry" hidden>再试一次</button></div>
+    <div id="note" role="status" hidden></div>
+    <div id="burst" aria-hidden="true" hidden></div>
+  </section>
+  <section class="page" id="shopPage" aria-labelledby="shopTitle" hidden>
+    <div class="sheet">
+      <div class="page-title"><h2 id="shopTitle" tabindex="-1">工坊</h2><span id="shopLevel"></span></div>
+      <dl class="strength-stats">
+        <div><dt data-text="impactRadius">破坏半径</dt><dd id="shopReach">1.00×</dd></div>
+        <div><dt data-text="wallChips">单击最多剥落的墙片</dt><dd id="shopFragments">10</dd></div>
+      </dl>
+      <p id="growthNote"></p>
+    </div>
+  </section>
+  <section class="page" id="awardPage" aria-labelledby="awardTitle" hidden>
+    <div class="sheet">
+      <div class="page-title"><h2 id="awardTitle" tabindex="-1">成就</h2><span id="earned"></span></div>
+      <div id="awardGroups" role="group" aria-label="成就分类"></div>
+      <div id="awardScroll" tabindex="0" role="region" aria-labelledby="awardSection">
+        <h3 id="awardSection"></h3>
+        <ol id="achievements"></ol>
+      </div>
+    </div>
+  </section>
+</main>
+<nav id="desk" aria-label="游戏导航">
+  <button id="siteTab" data-tab="site" aria-controls="scene" aria-current="page"><span class="icon home" aria-hidden="true">⌂</span><span data-text="yard">现场</span></button>
+  <button id="workshop" data-tab="shop" aria-controls="shopPage"><span class="icon tool" aria-hidden="true">⚒</span><span data-text="workshop">工坊</span></button>
+  <button id="awardTab" data-tab="award" aria-controls="awardPage"><svg class="icon award" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M7 3.5h10v4.75a5 5 0 0 1-10 0zM7 5H4v2.1a3.4 3.4 0 0 0 3.5 3.4m9-5.5H20v2.1a3.4 3.4 0 0 1-3.5 3.4M12 13.25v5.5m-4 1.5h8"/></svg><span data-text="awards">成就</span></button>
+</nav>
+<footer id="siteFooter">
+  <button id="openPrivacy" type="button" aria-haspopup="dialog" aria-controls="privacy" aria-label="隐私与联系" data-label="privacy" title="隐私与联系"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11.3v5"/><circle cx="12" cy="8" r="1" fill="currentColor" stroke="none"/></svg></button>
+  <button id="openLanguage" type="button" aria-haspopup="dialog" aria-controls="languagePanel" aria-label="选择语言" data-label="chooseLanguage"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.7" ry="8.5"/><path d="M3.6 12h16.8"/></svg><span id="currentLanguage">简体中文</span></button>
+  <button id="openSeed" type="button" aria-haspopup="dialog" aria-controls="seedPanel" data-label="seed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 8 4.7v9L12 21.2l-8-4.7v-9zM4 7.5l8 4.6 8-4.6M12 12.1v9M8 5.2l8 4.6"/></svg><span data-text="seedShort">种子</span></button>
+</footer>
+<dialog id="languagePanel" class="utility-panel" aria-labelledby="languageTitle">
+  <header><form method="dialog"><button class="back" aria-label="返回" data-label="back">←</button></form><h2 id="languageTitle" data-text="language">语言</h2></header>
+  <div class="language-list">
+    <button type="button" lang="zh-CN" data-language="zh-CN" aria-pressed="true">简体中文</button>
+    <button type="button" lang="en" data-language="en" aria-pressed="false">English</button>
+    <button type="button" lang="zh-TW" data-language="zh-TW" aria-pressed="false">繁體中文</button>
+    <button type="button" lang="ja" data-language="ja" aria-pressed="false">日本語</button>
+    <button type="button" lang="es" data-language="es" aria-pressed="false">Español</button>
+    <button type="button" lang="de" data-language="de" aria-pressed="false">Deutsch</button>
+    <button type="button" lang="fr" data-language="fr" aria-pressed="false">Français</button>
+  </div>
+</dialog>
+<dialog id="privacy" class="utility-panel" aria-labelledby="privacyTitle">
+  <header><form method="dialog"><button class="back" aria-label="返回" data-label="back">←</button></form><h2 id="privacyTitle" data-text="privacy">隐私与联系</h2></header>
+  <div id="termsSections"></div>
+</dialog>
+<dialog id="seedPanel" class="utility-panel" aria-labelledby="seedTitle">
+  <header><form method="dialog"><button class="back" aria-label="返回" data-label="back">←</button></form><h2 id="seedTitle" data-text="seed">建筑种子</h2></header>
+  <label for="currentSeed" data-text="currentSeed">当前建筑</label>
+  <div class="seed-row"><input id="currentSeed" readonly spellcheck="false"><button id="copySeed" type="button" data-text="copy">复制</button></div>
+  <form id="replaySeed"><label for="seedInput" data-text="enterSeed">重建一栋建筑</label>
+    <div class="seed-row"><input id="seedInput" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="80"><button id="recreate" type="submit" disabled data-text="recreate">重建</button></div>
+  </form>
+  <p id="seedStatus" role="status" hidden></p>
+</dialog>
+<script src="locales.js?v=levels1"></script><script src="catalog-locales.js?v=levels1"></script><script src="terms.js?v=1"></script>
+<script src="achievements.js?v=levels1"></script><script src="tour.js?v=feature4"></script><script src="yard-ui.js?v=rubble2"></script>
+<script>
+const loader=document.createElement('script');
+loader.src='Build/f6c7913eacb88ef7b50c6d2de7e7c3ed.loader.js';
+loader.onerror=loadFailed;
+loader.onload=()=>yardTour.opening.then(()=>createUnityInstance(canvas,{dataUrl:'Build/e8078d6ba56e6326b920ad6dd8086fee.data.unityweb',frameworkUrl:'Build/706c6818acc1fc4f84174c2772b923d3.framework.js.unityweb',codeUrl:'Build/0faf323bf0ee00139f53c04f4e374eeb.wasm.unityweb',streamingAssetsUrl:'StreamingAssets',companyName:'Blockbreak',productName:'Blockbreak Yard',productVersion:'1.0',autoSyncPersistentDataPath:true,devicePixelRatio:Math.min(devicePixelRatio,1.5)},p=>el('bar').value=p)).then(startYard).catch(loadFailed);
+document.body.appendChild(loader);
+</script></body></html>

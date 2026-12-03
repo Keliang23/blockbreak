@@ -1,0 +1,49 @@
+Blockbreak Yard — recorded sound effects
+
+These gameplay sounds are edits of recordings made available under Creative Commons CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Glass
+21100375 — Glass Breaking.wav (glass jar on a tiled floor)
+https://freesound.org/people/21100375/sounds/593135/
+unfa — Glass Break (small sheet of glass, Zoom H2)
+https://freesound.org/people/unfa/sounds/221528/
+
+Metal
+DDT197 — Metal thud.WAV (metal dumpster, Zoom H6)
+https://freesound.org/people/DDT197/sounds/445775/
+dslrguide — Metal Hit 2 (metal wheelbarrow, Zoom H5)
+https://freesound.org/people/dslrguide/sounds/321482/
+
+Wood
+TheLittleCrow — Wooden Planks Dropping on Concrete, Breaking Wood
+https://freesound.org/people/TheLittleCrow/sounds/589866/
+
+Brick
+Hankof — brick falling on brick.wav
+https://freesound.org/people/Hankof/sounds/655622/
+jackthemurray — Brick dropped on other bricks
+https://freesound.org/people/jackthemurray/sounds/429402/
+
+Concrete
+loganzsound — Concrete Breaks Several Denoised (concrete dropped onto asphalt)
+https://freesound.org/people/loganzsound/sounds/843339/
+
+Stone
+aerror — stonehit2.wav
+https://freesound.org/people/aerror/sounds/350749/
+craigsmith — S10-20 Heavy stone falling onto stone.wav
+https://freesound.org/people/craigsmith/sounds/675741/
+
+Ceramic
+Fission9 — Tile Breaking (ceramic tile recordings)
+https://freesound.org/people/Fission9/sounds/583310/
+geraldfiebig — ceramic cup shatters on tile floor
+https://freesound.org/people/geraldfiebig/sounds/524999/
+
+Short glass, wood, metal and rock details
+rubberduck — 75 CC0 breaking / falling / hit sfx
+https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip
+
+The game downmixes the recordings to mono, cuts individual impacts and combines contact and debris layers. The mixing recipe lives in Tools/render-material-audio.mjs. It uses the public high-quality MP3 preview linked from each Freesound page, saved as its numerical sound ID followed by .mp3, and the unpacked OGG files from the OpenGameArt archive.
