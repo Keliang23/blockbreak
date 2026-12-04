@@ -111,7 +111,7 @@ body[data-boot] #game{opacity:0;pointer-events:none}
 .seed-row button{padding:5px 12px;border-radius:5px;background:var(--ink);color:var(--paper);font-weight:600}.seed-row button:disabled{background:#e6e1d6;color:var(--muted)}
 #seedStatus{margin:9px 0 0;color:var(--muted);font-size:13px}
 #termsSections details{padding:8px 0;border-bottom:1px solid var(--rule)}
-#termsSections summary{cursor:pointer;font-weight:650;padding:4px 0}#termsSections p,#termsSections a{display:block;margin:5px 0 9px}
+#termsSections summary{cursor:pointer;font-weight:650;padding:4px 0}#termsSections p,#termsSections details>a{display:block;margin:5px 0 9px}
 :lang(ja){--sans:system-ui,sans-serif;--serif:"Yu Mincho","Hiragino Mincho ProN",serif}
 :lang(zh-TW){--sans:system-ui,sans-serif;--serif:"Songti TC","PMingLiU",serif}
 :is(:lang(es),:lang(de),:lang(fr)) #awardGroups{gap:8px}

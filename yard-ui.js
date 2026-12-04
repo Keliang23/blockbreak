@@ -368,6 +368,11 @@ function renderTerms(){
     if(index===2){
       const email=document.createElement('a');
       email.textContent='keliangzhu42@gmail.com';email.href='mailto:'+email.textContent;section.append(email);
+      const invite=document.createElement('p'),repo=document.createElement('a');
+      repo.href='https://github.com/Keliang23/blockbreak';
+      repo.textContent='GitHub';repo.target='_blank';repo.rel='noopener noreferrer';
+      const [before,after]=t('githubInvite').split('{repo}');
+      invite.append(before,repo,after);section.append(invite);
     }
     return section;
   });
