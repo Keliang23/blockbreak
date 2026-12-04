@@ -4,35 +4,15 @@
 
 ## 开发计划
 
-### 1. 拆除速度与分数
-
-拆得越快，同样多的拆除量就能拿到越高的分数。连续快速拆除时，分数数字逐渐放大，颜色也随之变得更鲜艳。节奏慢下来后，数字恢复平时的大小和颜色，让玩家一眼就能看出自己刚才拆得有多快。**分数 UI 的位置待定。**
-
-### 2. 破坏手段与特效
-
-先做火箭弹齐射的原型。玩家点击建筑后，三发拖着尾焰的火箭弹从屏幕外飞入，接连命中点击处。第一发炸开缺口，后两发将附近碎块炸飞。
-
-后续考虑加入覆盖一片区域的火炮齐射，以及沿一条路线接连引爆的空袭。单次攻击可以尝试建筑切割，在切开的瞬间加入参考《咒术回战》“黑闪”的闪光效果。玩家达到一定分数后，还可以解锁核爆，用强光和向外扩散的冲击波表现大范围坍塌。
-
-### 3. 碎块性能优化
-
-选一栋会在坍塌时产生大量碎块的建筑，记录碎块生成、碰撞、渲染和回收各自消耗的时间。根据测到的瓶颈评估成熟方案，例如保留大块结构的翻滚和碰撞，用短时粒子表现细小碎屑，或让已经落稳的碎块进入物理休眠。用同一栋建筑重复测试火箭弹齐射，对比优化前后的帧时间，并确认爆炸时仍能看清大块结构飞散的轨迹。
+- **拆除计分**　拆得越快，得分越高。连续快速拆除时，分数数字会变大、变得更鲜艳。分数 UI 位置待定。
+- **更多拆除方式**　考虑加入火箭弹齐射、空袭和建筑切割，以及高分解锁的核爆特效。
+- **碎块性能优化**　为了让大规模坍塌更流畅，考虑复用碎块对象、用粒子表现细小碎屑，并让落稳的碎块进入物理休眠。
 
 ## Development roadmap
 
-### 1. Demolition speed and scoring
-
-Award more points for the same amount of demolition when the player works faster. During a fast streak, the score digits grow larger and more colorful. As the pace slows, the digits return to their usual size and color, giving the player immediate feedback on their demolition speed. **Score UI placement is TBD.**
-
-### 2. Attacks and destruction effects
-
-Prototype the rocket salvo first. When the player clicks a building, three rockets fly in from off-screen with flames trailing behind them and hit the selected spot in quick succession. The first blast opens a gap, and the next two send nearby chunks flying.
-
-Other ideas include an artillery barrage that covers an area and an airstrike that sets off a line of explosions. A single strike could slice through a building, with a flash inspired by Black Flash from *Jujutsu Kaisen* at the moment the cut appears. Reaching a score threshold could unlock a nuclear blast, with a bright flash and an expanding shock wave sweeping across the collapsing structures.
-
-### 3. Debris performance
-
-Choose a building that produces plenty of debris as it collapses. Measure the time spent spawning, simulating collisions, rendering, and removing the pieces. Use those measurements to evaluate established techniques, such as keeping full physics for large tumbling chunks, using short-lived particles for small fragments, or letting settled pieces sleep. Repeat the rocket salvo on the same building to compare frame times before and after each change and check that players can still follow the large chunks as they fly.
+- **Scoring.** Faster demolition will earn more points. During a fast streak, the score digits will grow larger and more colorful. Score display placement is still TBD.
+- **More ways to demolish.** Ideas include rocket salvos, airstrikes, a strike that slices through buildings, and a nuclear blast unlocked by a high score.
+- **Debris performance.** To keep large collapses running smoothly, we're considering object pooling for debris, particle effects for small fragments, and physics sleep for pieces that have settled.
 
 ## v1.0
 
