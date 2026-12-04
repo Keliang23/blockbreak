@@ -2,6 +2,12 @@
 
 [开始拆楼 · Play in your browser](https://keliang23.github.io/blockbreak/)
 
+## v1.0
+
+网页版加入了多重采样抗锯齿（MSAA），默认请求 2× 采样，让屋顶、窗框和栏杆的边缘更平滑。手机端的渲染像素比上限也从 1.25 提高到 2，高分屏上能看清更多建筑细节。
+
+The web version now requests 2× multisample anti-aliasing (MSAA) to smooth rooflines, window frames, and railings. On phones, the render pixel ratio cap has increased from 1.25 to 2 for sharper detail on high-density screens.
+
 ## 中文玩法
 
 点开一扇窗，再敲掉窗后的楼板，看看哪些构件会跟着落下来。每换一栋都有新花样，你可能遇到扭转的玻璃塔、厚重的粗野主义建筑，也可能遇到一艘飞船。
