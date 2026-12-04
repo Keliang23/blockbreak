@@ -20,7 +20,7 @@ window.yardText = (() => {
     holeGrow:'玩家 {n} 级时扩张|Expands at player level {n}|玩家 {n} 級時擴張|プレイヤーレベル {n} で範囲拡大|Se amplía en el nivel de jugador {n}|Größerer Radius ab Spielerstufe {n}|Rayon accru au niveau de joueur {n}',
     workshop:'工坊|Workshop|工坊|工房|Taller|Werkstatt|Atelier',
     awards:'成就|Awards|成就|実績|Logros|Erfolge|Succès',
-    githubInvite:'拆到特别喜欢的楼，欢迎把种子发给我。玩得开心的话，也可以去 {repo} 给游戏点颗星。|Found a building you’d demolish twice? Send me the seed. If you enjoyed the game, you can give it a star on {repo}.|遇到特別喜歡的建築，歡迎把種子寄給我。玩得開心的話，也可以到 {repo} 幫遊戲加顆星。|もう一度壊したくなる建物に出会ったら、ぜひシードを送ってください。ゲームを楽しんでもらえたら、{repo}でスターを付けてもらえるとうれしいです。|¿Qué edificio volverías a demoler? Envíame su semilla. Si te ha gustado el juego, puedes darle una estrella en {repo}.|Welches Gebäude würdest du noch einmal abreißen? Schick mir den Gebäudecode. Wenn dir das Spiel gefällt, freue ich mich über einen Stern auf {repo}.|Un bâtiment vous a donné envie de recommencer ? Envoyez-moi son code. Si le jeu vous a plu, vous pouvez lui laisser une étoile sur {repo}.',
+    githubInvite:'玩得开心的话，也可以去 {repo} 给游戏点颗星。|If you enjoyed the game, you can give it a star on {repo}.|玩得開心的話，也可以到 {repo} 幫遊戲加顆星。|ゲームを楽しんでもらえたら、{repo}でスターを付けてもらえるとうれしいです。|Si te ha gustado el juego, puedes darle una estrella en {repo}.|Wenn dir das Spiel gefällt, freue ich mich über einen Stern auf {repo}.|Si le jeu vous a plu, vous pouvez lui laisser une étoile sur {repo}.',
     privacy:'隐私与联系|Privacy & contact|隱私與聯絡|プライバシー・お問い合わせ|Privacidad y contacto|Datenschutz & Kontakt|Confidentialité et contact',
     language:'语言|Language|語言|言語|Idioma|Sprache|Langue',
     residentialHighRise:'住宅楼|Apartment tower|住宅樓|集合住宅|Torre residencial|Wohnhochhaus|Tour résidentielle',
