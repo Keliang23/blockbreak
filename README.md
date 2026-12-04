@@ -2,6 +2,8 @@
 
 [开始拆楼 · Play in your browser](https://keliang23.github.io/blockbreak/)
 
+[开发计划](ROADMAP.md) · [Development roadmap](ROADMAP_en.md)
+
 ## v1.0
 
 网页版加入了多重采样抗锯齿（MSAA），默认请求 2× 采样，让屋顶、窗框和栏杆的边缘更平滑。手机端的渲染像素比上限也从 1.25 提高到 2，高分屏上能看清更多建筑细节。
