@@ -1,59 +1,72 @@
 'use strict';
 const yardEntry=(()=>{
-  const entry=document.getElementById('entry'), photo=document.getElementById('entryPhoto');
   function read(key){
     try{return JSON.parse(localStorage.getItem(key));}catch{return null;}
   }
   function store(key,value){
     try{localStorage.setItem(key,JSON.stringify(value));}catch{}
   }
-  let shownKey='';
+  let firstKey='',ready=false;
   yardTour.opening.then(lot=>{
-    shownKey=lot.stage+':'+lot.seed+':'+lot.slot+':1';
-    photo.src='Openings/open-'+lot.stage+'-'+lot.slot+'-'+lot.variant+'.webp?v=methods5';
-    photo.hidden=false;
     if(!ready)el('sceneName').textContent=sceneLabel(lot.name);
   });
-  const pending=[];
-  let firstKey='',ready=false,failed=false;
-  const delay=setTimeout(()=>{
-    if(!ready&&!failed)document.getElementById('loading').hidden=false;
-  },1200);
-  function unit(w,h){return Math.min(w/1.25,h);}
-  entry.onpointerdown=e=>{
-    if(e.button!==0||failed||pending.length>=3)return;
-    const r=entry.getBoundingClientRect(),scale=unit(r.width,r.height);
-    const x=(e.clientX-r.left)/r.width,y=1-(e.clientY-r.top)/r.height;
-    pending.push([(x-.5)*r.width/scale,(y-.5)*r.height/scale]);
-  };
   return {
     hud:read('yard-entry-hud-v1'),
     saveHud(data){store('yard-entry-hud-v1',data);},
     frame(key){
       if(!firstKey)firstKey=key;
     },
-    finish(engine,canvas,playing){
+    finish(engine,canvas){
       if(ready||!engine||!firstKey)return false;
-      ready=true;clearTimeout(delay);
-      document.body.removeAttribute('data-boot');entry.hidden=true;
+      ready=true;document.body.removeAttribute('data-boot');
       canvas.removeAttribute('aria-hidden');canvas.tabIndex=0;
       document.getElementById('loading').hidden=true;
-      if(playing&&shownKey===firstKey){
-        const r=canvas.getBoundingClientRect(),scale=unit(r.width,r.height);
-        for(const [dx,dy] of pending){
-          const x=.5+dx*scale/r.width,y=.5+dy*scale/r.height;
-          engine.SendMessage('拆楼现场','EntryStrike',x.toFixed(6)+','+y.toFixed(6));
-        }
-      }
-      pending.length=0;
       return true;
-    },
-    fail(){failed=true;clearTimeout(delay);}
+    }
   };
 })();
 
 const el=id=>document.getElementById(id);
 const canvas=el('game');
+function bindScenePointers(surface,tap,view){
+  const fingers=new Map();
+  let tapCandidate=false,dx=0,dy=0,logScale=0,frame=0;
+  function flush(){
+    frame=0;
+    if(view&&(dx||dy||logScale))view(dx,dy,Math.exp(logScale));
+    dx=dy=logScale=0;
+  }
+  const distance=()=>{const [a,b]=fingers.values();return Math.hypot(a.x-b.x,a.y-b.y);};
+  surface.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY});
+    tapCandidate=fingers.size===1;
+    surface.setPointerCapture(e.pointerId);
+    if(e.pointerType!=='mouse')e.preventDefault();
+  });
+  surface.addEventListener('pointermove',e=>{
+    const p=fingers.get(e.pointerId);if(!p)return;
+    const oldD=fingers.size===2?distance():0,mx=e.clientX-p.x,my=e.clientY-p.y;
+    p.x=e.clientX;p.y=e.clientY;
+    if(Math.hypot(p.x-p.startX,p.y-p.startY)>7)tapCandidate=false;
+    if(e.pointerType!=='mouse'&&view&&!tapCandidate){
+      if(fingers.size===2){const d=distance();if(d>6&&oldD>6)logScale+=Math.log(oldD/d);}
+      if(fingers.size===1){dx+=mx*205/Math.max(280,surface.clientWidth);dy-=my*82/Math.max(260,surface.clientHeight);}
+      if(!frame)frame=requestAnimationFrame(flush);
+    }
+  });
+  surface.addEventListener('pointerup',e=>{
+    const p=fingers.get(e.pointerId);if(!p)return;
+    if(tapCandidate&&fingers.size===1&&Math.hypot(e.clientX-p.startX,e.clientY-p.startY)<=7){
+      const r=surface.getBoundingClientRect();tap((e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height);
+    }
+    fingers.delete(e.pointerId);tapCandidate=false;
+  });
+  function cancel(e){fingers.delete(e.pointerId);tapCandidate=false;}
+  surface.addEventListener('pointercancel',cancel);surface.addEventListener('lostpointercapture',cancel);
+}
+bindScenePointers(canvas,(x,y)=>{if(sceneReady)instance?.SendMessage('拆楼现场','EntryStrike',x.toFixed(6)+','+y.toFixed(6));},
+  (yaw,pitch,zoom)=>{if(sceneReady)instance?.SendMessage('拆楼现场','TouchCamera',[yaw,pitch,zoom].map(n=>n.toFixed(5)).join(','));});
 let language='zh-CN';
 try{
   const stored=localStorage.getItem('yard-language');
@@ -62,17 +75,56 @@ try{
 const t=(key,values)=>yardText.get(language,key,values);
 const levelLabel=n=>t('level',{n});
 const groupTitles={site:'yard',workshop:'workshop',touch:'touch',families:'families',landmarks:'landmarks',fiction:'fiction'};
-const sceneLabel=name=>window.yardAwards.modelName(name,language);
+const towerLabels={'住宅楼':'residentialHighRise','办公塔':'officeHighRise','摩天楼':'skyscraper','螺旋塔':'helixTower','云桥双塔':'skybridgeTower','山谷阶塔':'terraceTower','折幕高塔':'foldTower','空中街区':'skyDistrict','轨道环城':'ringCity','悬舱聚落':'hangingPods','倒悬台城':'invertedTown','步行方舟':'walkingArk'};
+const sceneLabel=name=>towerLabels[name]?t(towerLabels[name]):window.yardAwards.modelName(name,language);
 let instance,muted=false,sceneReady=false;
 let work=null,noteTimer,impactTimer,currentPage='site';
 try{muted=localStorage.getItem('yard-muted')==='1';}catch{}
 
+const progressQueue=[];
+let showingAdvance=null,advanceTimer;
+function paintAdvance(){
+  if(!showingAdvance)return;
+  const {level,rank}=showingAdvance;
+  el('advance').querySelector('strong').textContent=level?t('reached',{n:level}):t('holeUnlock');
+  el('advance').querySelector('span').textContent=!rank?'':(rank===1?t('holeUnlock'):t('holeRank',{n:rank}));
+  if(!level&&rank===1)el('advance').querySelector('span').textContent='';
+  el('advance').classList.toggle('skill',rank>0);
+}
+function advancePopup(){
+  if(showingAdvance||!progressQueue.length||!instance||currentPage!=='site'||utilityPanelOpen()||document.hidden)return;
+  if(!progressQueue[0].level&&navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;
+  showingAdvance=progressQueue.shift();
+  paintAdvance();el('advance').hidden=false;
+  instance.SendMessage('拆楼现场','PlayProgressSound',String(showingAdvance.rank));
+  advanceTimer=setTimeout(()=>{showingAdvance=null;el('advance').hidden=true;advancePopup();},2350);
+}
+function pauseAdvance(){
+  if(!showingAdvance)return;
+  clearTimeout(advanceTimer);progressQueue.unshift(showingAdvance);showingAdvance=null;el('advance').hidden=true;
+}
+window.yardProgress=(level,rank)=>{
+  progressQueue.push({level,rank});setTimeout(advancePopup,0);
+};
+for(const event of ['pointerup','keydown'])document.addEventListener(event,()=>{if(progressQueue.length)setTimeout(advancePopup,0);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAdvance();else advancePopup();});
+const attackButtons=Array.from(el('attackTools').querySelectorAll('button'));
+for(const button of attackButtons)button.onclick=()=>{
+  if(!instance||!work?.rank)return;
+  instance.SendMessage('拆楼现场','SetAttackMode',button.dataset.mode);
+  canvas.focus({preventScroll:true});
+};
 function paintWorkshop(){
-  const {level,xp,next,reach,fragments,peak}=work;
-  el('shopLevel').textContent=levelLabel(level);
-  el('shopReach').textContent=reach==null?'—':(reach/100).toLocaleString(language,{minimumFractionDigits:2,maximumFractionDigits:2})+'×';
-  el('shopFragments').textContent=fragments??'—';
-  el('growthNote').textContent=level>=peak?t('peakStrength'):t('nextStrength',{n:next-xp});
+  const {level,peak,reach,rank,nextHole,holeReach,holePeak}=work;
+  const radius=value=>value==null?'—':(value/100).toLocaleString(language,{maximumFractionDigits:2})+'×';
+  el('strikeLevel').textContent=t('toolRank',{n:Math.min(level,peak),max:peak});
+  el('strikeReach').textContent=radius(reach);
+  el('holeLevel').textContent=rank==null?'—':rank?t('toolRank',{n:rank,max:holePeak}):t('lockedTool');
+  el('holeMetric').hidden=!rank;
+  el('holeReach').textContent=radius(holeReach);
+  el('holeMilestone').hidden=!nextHole;
+  el('holeMilestone').textContent=nextHole?t(rank?'holeGrow':'holeNext',{n:nextHole}):'';
+  for(const id of ['strikeReach','holeReach'])el(id).title=t('relativeRadius');
 }
 function syncSound(){
   const b=el('sound');b.setAttribute('aria-pressed',String(!muted));
@@ -88,7 +140,9 @@ const tabs=Array.from(el('desk').querySelectorAll('[data-tab]'));
 function showPage(next){
   if(next===currentPage)return;
   const wasPlaying=currentPage==='site',playing=next==='site';
+  if(!playing)pauseAdvance();
   currentPage=next;document.body.dataset.page=next;
+  if(playing)advancePopup();
   el('scene').inert=!playing;
   el('shopPage').hidden=next!=='shop';el('awardPage').hidden=next!=='award';
   for(const tab of tabs){
@@ -189,14 +243,16 @@ window.yardAchievements=(name,stateJSON)=>{
   latestAwards=stateJSON;
   if(currentPage==='award')paintAwards();
 };
-window.yardHud=(damage,canLeave,level,xp,next,reach,fragments,peak)=>{
+window.yardHud=(damage,canLeave,level,xp,next,reach,peak,rank,nextHole,mode,holeReach,holePeak)=>{
   if(!sceneReady){sceneReady=true;if(instance)setTimeout(syncSound,0);}
   el('mast').hidden=el('desk').hidden=el('goal').hidden=false;
   el('progress').value=damage;
   el('nextLot').hidden=!canLeave;
   el('level').textContent=levelLabel(level);
   el('xp').max=next;el('xp').value=xp;el('stats').textContent=xp+' / '+next;
-  work={level,xp,next,reach,fragments,peak};
+  work={level,xp,next,reach,peak,rank,nextHole,mode,holeReach,holePeak};
+  el('attackTools').hidden=!rank;
+  for(const button of attackButtons)button.setAttribute('aria-pressed',String(Number(button.dataset.mode)===mode));
   queueHudSave();
   if(currentPage==='shop')paintWorkshop();
 };
@@ -231,21 +287,22 @@ function saveHud(){
 function queueHudSave(){clearTimeout(hudTimer);hudTimer=setTimeout(saveHud,350);}
 window.addEventListener('pagehide',saveHud);
 const previous=yardEntry.hud;
-work={level:1,xp:0,next:14,reach:null,fragments:null,peak:16};
+work={level:1,xp:0,next:14,reach:null,peak:16};
 if(previous?.work&&Number.isInteger(previous.work.level)){
-  const {level,xp,next,reach,fragments,peak}=previous.work;
-  Object.assign(work,{level,xp,next,reach,fragments,peak:peak??16});
+  const {level,xp,next,reach,peak,rank,nextHole,holeReach,holePeak}=previous.work;
+  Object.assign(work,{level,xp,next,reach,peak:peak??16});
+  if(Number.isInteger(holePeak))Object.assign(work,{rank,nextHole,holeReach,holePeak});
   latestAwards=typeof previous.state==='string'?previous.state:'{}';
 }
 el('level').textContent=work.level+' 级';el('xp').max=work.next;el('xp').value=work.xp;
 el('stats').textContent=work.xp+' / '+work.next;
 syncSound();
 el('retry').onclick=()=>location.reload();
-function loadFailed(){yardEntry.fail();el('loading').hidden=false;el('loadMessage').textContent=t('failed');el('bar').hidden=true;el('retry').hidden=false;}
+function loadFailed(){el('loading').hidden=false;el('loadMessage').textContent=t('failed');el('bar').hidden=true;el('retry').hidden=false;}
 function enterScene(){
   const playing=currentPage==='site'&&!utilityPanelOpen();
-  if(!yardEntry.finish(instance,canvas,playing))return;
-  syncSound();
+  if(!yardEntry.finish(instance,canvas))return;
+  syncSound();advancePopup();
   if(el('seedPanel').open)refreshSeed();
   if(playing)canvas.focus({preventScroll:true});
   else {instance.SendMessage('拆楼现场','Workshop','1');if(currentPage==='shop')paintWorkshop();}
@@ -322,18 +379,19 @@ for(const opener of el('siteFooter').querySelectorAll('[aria-controls]')){
     panel.showModal();
     if(panel===languagePanel)panel.querySelector('[aria-pressed="true"]').focus();
     if(panel===seedPanel){seedInput.removeAttribute('aria-invalid');refreshSeed();}
+    pauseAdvance();
     if(currentPage==='site')instance?.SendMessage('拆楼现场','Workshop','1');
   };
   panel.onclose=()=>{
     if(currentPage==='site')instance?.SendMessage('拆楼现场','Workshop','0');
-    opener.focus({preventScroll:true});
+    advancePopup();opener.focus({preventScroll:true});
   };
 }
 const staticText=[...document.querySelectorAll('[data-text]')].map(e=>[e,e.dataset.text]);
 const textIds={shopTitle:'workshop',awardTitle:'awards',retry:'retry'};
 for(const [id,key] of Object.entries(textIds))staticText.push([el(id),key]);
 const labelIds=['xp','scene','game','progress','bar','awardGroups','desk'];
-const accessible=[...labelIds.map(id=>[el(id),id]),[el('entry'),'scene'],...Array.from(document.querySelectorAll('[data-label]'),e=>[e,e.dataset.label])];
+const accessible=[...labelIds.map(id=>[el(id),id]),...Array.from(document.querySelectorAll('[data-label]'),e=>[e,e.dataset.label])];
 function applyLanguage(){
   document.documentElement.lang=language;document.title=t('brand1')+t('brand2');
   for(const option of languageOptions){
@@ -344,7 +402,7 @@ function applyLanguage(){
   for(const [node,key] of staticText)node.textContent=t(key);
   for(const [node,key] of accessible)node.setAttribute('aria-label',t(key));
   seedInput.placeholder=t('seedPlaceholder');
-  renderTerms();
+  renderTerms();paintAdvance();
   el('openPrivacy').title=el('openPrivacy').getAttribute('aria-label');
   el('level').textContent=levelLabel(work.level);el('sceneName').textContent=sceneLabel(previousSceneName||yardTour.current?.name||'');
   el('loadMessage').textContent=t(el('retry').hidden?'loading':'failed');

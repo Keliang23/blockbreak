@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f8f6ef">
 <title>拆楼现场</title>
-<link rel="preload" as="script" href="Build/f6c7913eacb88ef7b50c6d2de7e7c3ed.loader.js">
-<link rel="stylesheet" href="Fonts/fonts.css"><link rel="stylesheet" href="yard.css?v=levels1"><link rel="license" href="audio-license.txt">
+<link rel="preload" as="script" href="Build/8faa62c0f6a3bc6f7de14b801043d7b3.loader.js">
+<link rel="stylesheet" href="Fonts/fonts.css"><link rel="stylesheet" href="yard.css?v=randomstart1"><link rel="license" href="audio-license.txt">
 </head>
 <body data-page="site" data-boot>
 <header id="mast">
@@ -17,24 +17,32 @@
 <main>
   <section id="scene" aria-label="拆除现场">
     <canvas id="game" tabindex="-1" aria-hidden="true" aria-label="点击建筑拆除"></canvas>
-    <div id="entry" role="img" aria-label="拆除现场"><img id="entryPhoto" alt="" fetchpriority="high" hidden></div>
+    <div id="advance" role="status" aria-live="polite" aria-atomic="true" hidden><strong></strong><span></span></div>
+    <div id="attackTools" role="group" data-label="attackTools" hidden>
+      <button type="button" data-mode="0" aria-pressed="true" data-text="tapTool">敲击</button>
+      <button type="button" data-mode="1" aria-pressed="false" data-text="hole">黑洞</button>
+    </div>
     <div id="nextLot" hidden>
-      <button class="next-left" type="button" aria-label="下一栋" data-label="nextBuilding"><span aria-hidden="true"></span></button>
       <button class="next-right" type="button" aria-label="下一栋" data-label="nextBuilding"><span aria-hidden="true"></span></button>
     </div>
     <div id="goal"><div class="site-line"><span id="sceneName"></span></div><progress id="progress" max="100" value="0" aria-label="拆除进度"></progress></div>
-    <div id="loading" role="status" hidden><span id="loadMessage">载入中</span><progress id="bar" max="1" value="0" aria-label="载入进度"></progress><button id="retry" hidden>再试一次</button></div>
+    <div id="loading" role="status"><span id="loadMessage">载入中</span><progress id="bar" max="1" value="0" aria-label="载入进度"></progress><button id="retry" hidden>再试一次</button></div>
     <div id="note" role="status" hidden></div>
     <div id="burst" aria-hidden="true" hidden></div>
   </section>
   <section class="page" id="shopPage" aria-labelledby="shopTitle" hidden>
     <div class="sheet">
-      <div class="page-title"><h2 id="shopTitle" tabindex="-1">工坊</h2><span id="shopLevel"></span></div>
-      <dl class="strength-stats">
-        <div><dt data-text="impactRadius">破坏半径</dt><dd id="shopReach">1.00×</dd></div>
-        <div><dt data-text="wallChips">单击最多剥落的墙片</dt><dd id="shopFragments">10</dd></div>
-      </dl>
-      <p id="growthNote"></p>
+      <div class="page-title"><h2 id="shopTitle" tabindex="-1">工坊</h2></div>
+      <section class="tool-row strike-row" aria-labelledby="strikeName">
+        <svg class="tool-mark" viewBox="0 0 44 44" aria-hidden="true"><path d="m6 24 13-6 8 4-5 5 2 3-7 6-11-5z" fill="currentColor"/><path d="m23 36 5-6-2-3 4-4 8 3v6l-11 6z" fill="currentColor" opacity=".7"/><path d="m16 8 3 5m7-10-1 9m11-3-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+        <div class="tool-copy"><h3 id="strikeName" data-text="tapTool">敲击</h3><p><span data-text="strikeRadius">敲击半径</span> <b id="strikeReach">—</b></p></div>
+        <span class="tool-level" id="strikeLevel"></span>
+      </section>
+      <section class="tool-row hole-row" aria-labelledby="holeName">
+        <svg class="tool-mark" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="10.5" fill="currentColor"/><ellipse cx="22" cy="22" rx="19" ry="5.6" transform="rotate(-23 22 22)" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 26c5-.5 13-3.4 18-6.6" fill="none" stroke="#f8f5ec" stroke-width="1.8"/></svg>
+        <div class="tool-copy"><h3 id="holeName" data-text="hole">黑洞</h3><p id="holeMetric"><span data-text="absorbRadius">吸收半径</span> <b id="holeReach">—</b></p><p id="holeMilestone" hidden></p></div>
+        <span class="tool-level" id="holeLevel"></span>
+      </section>
     </div>
   </section>
   <section class="page" id="awardPage" aria-labelledby="awardTitle" hidden>
@@ -83,12 +91,12 @@
   </form>
   <p id="seedStatus" role="status" hidden></p>
 </dialog>
-<script src="locales.js?v=levels1"></script><script src="catalog-locales.js?v=levels1"></script><script src="terms.js?v=1"></script>
-<script src="achievements.js?v=levels1"></script><script src="tour.js?v=feature4"></script><script src="yard-ui.js?v=rubble2"></script>
+<script src="locales.js?v=orb2"></script><script src="catalog-locales.js?v=levels1"></script><script src="terms.js?v=1"></script>
+<script src="achievements.js?v=levels1"></script><script src="tour.js?v=randomstart1"></script><script src="yard-ui.js?v=randomstart1"></script>
 <script>
 const loader=document.createElement('script');
-loader.src='Build/f6c7913eacb88ef7b50c6d2de7e7c3ed.loader.js';
+loader.src='Build/8faa62c0f6a3bc6f7de14b801043d7b3.loader.js';
 loader.onerror=loadFailed;
-loader.onload=()=>yardTour.opening.then(()=>createUnityInstance(canvas,{dataUrl:'Build/e8078d6ba56e6326b920ad6dd8086fee.data.unityweb',frameworkUrl:'Build/706c6818acc1fc4f84174c2772b923d3.framework.js.unityweb',codeUrl:'Build/0faf323bf0ee00139f53c04f4e374eeb.wasm.unityweb',streamingAssetsUrl:'StreamingAssets',companyName:'Blockbreak',productName:'Blockbreak Yard',productVersion:'1.0',autoSyncPersistentDataPath:true,devicePixelRatio:Math.min(devicePixelRatio,1.5)},p=>el('bar').value=p)).then(startYard).catch(loadFailed);
+loader.onload=()=>yardTour.opening.then(()=>createUnityInstance(canvas,{dataUrl:'Build/5ff138041b591052ccaf7204b599ab0f.data.unityweb',frameworkUrl:'Build/d0311efbdcb03ffa6a4831be3e82c36a.framework.js.unityweb',codeUrl:'Build/a66d1cc5e4757dd903a2cde24a0de36d.wasm.unityweb',streamingAssetsUrl:'StreamingAssets',companyName:'Blockbreak',productName:'Blockbreak Yard',productVersion:'1.0',autoSyncPersistentDataPath:true,devicePixelRatio:Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.5)},p=>el('bar').value=p)).then(startYard).catch(loadFailed);
 document.body.appendChild(loader);
 </script></body></html>
