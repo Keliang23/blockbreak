@@ -92,11 +92,11 @@
   <p id="seedStatus" role="status" hidden></p>
 </dialog>
 <script src="locales.js?v=9aa715c6f1a7"></script><script src="catalog-locales.js?v=levels1"></script><script src="terms.js?v=1"></script>
-<script src="achievements.js?v=levels1"></script><script src="tour.js?v=3f6321e7bc0c"></script><script src="yard-ui.js?v=3c5c00f2d144"></script>
+<script src="achievements.js?v=levels1"></script><script src="tour.js?v=3f6321e7bc0c"></script><script src="yard-ui.js?v=7acc944bd3cd"></script>
 <script>
 const loader=document.createElement('script');
 loader.src='Build/8faa62c0f6a3bc6f7de14b801043d7b3.loader.js';
 loader.onerror=loadFailed;
-loader.onload=()=>yardTour.opening.then(()=>createUnityInstance(canvas,{dataUrl:'Build/5ff138041b591052ccaf7204b599ab0f.data.unityweb',frameworkUrl:'Build/d0311efbdcb03ffa6a4831be3e82c36a.framework.js.unityweb',codeUrl:'Build/a66d1cc5e4757dd903a2cde24a0de36d.wasm.unityweb',streamingAssetsUrl:'StreamingAssets',companyName:'Blockbreak',productName:'Blockbreak Yard',productVersion:'1.0',autoSyncPersistentDataPath:true,devicePixelRatio:Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.5)},p=>el('bar').value=p)).then(startYard).catch(loadFailed);
+loader.onload=()=>yardTour.opening.then(()=>createUnityInstance(canvas,{dataUrl:'Build/5ff138041b591052ccaf7204b599ab0f.data.unityweb',frameworkUrl:'Build/619e460847f74f2eadfe5523bea7748c.framework.js.unityweb',codeUrl:'Build/a66d1cc5e4757dd903a2cde24a0de36d.wasm.unityweb',streamingAssetsUrl:'StreamingAssets',companyName:'Blockbreak',productName:'Blockbreak Yard',productVersion:'1.0',autoSyncPersistentDataPath:true,devicePixelRatio:Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.5)},p=>el('bar').value=p)).then(startYard).catch(loadFailed);
 document.body.appendChild(loader);
 </script></body></html>

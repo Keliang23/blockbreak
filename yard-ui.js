@@ -126,6 +126,20 @@ function paintWorkshop(){
   el('holeMilestone').textContent=nextHole?t(rank?'holeGrow':'holeNext',{n:nextHole}):'';
   for(const id of ['strikeReach','holeReach'])el(id).title=t('relativeRadius');
 }
+let gameAudio;
+function resumeGameAudio(){
+  if(muted||!gameAudio)return;
+  if(navigator.audioSession&&navigator.maxTouchPoints>0){
+    // Route game effects through media playback on phones that expose Audio Session.
+    try{if(navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch{}
+  }
+  if(gameAudio.state==='suspended'||gameAudio.state==='interrupted'){
+    gameAudio.resume().catch(()=>{}); // A later tap can retry after a system interruption.
+  }
+}
+for(const event of ['pointerup','touchend']){
+  canvas.addEventListener(event,resumeGameAudio,{capture:true,passive:true});
+}
 function syncSound(){
   const b=el('sound');b.setAttribute('aria-pressed',String(!muted));
   b.setAttribute('aria-label',t(muted?'soundOn':'soundOff'));
@@ -134,6 +148,7 @@ function syncSound(){
 }
 el('sound').onclick=()=>{
   muted=!muted;try{localStorage.setItem('yard-muted',muted?'1':'0');}catch{}
+  if(!muted)resumeGameAudio();
   syncSound();if(currentPage==='site')canvas.focus();
 };
 const tabs=Array.from(el('desk').querySelectorAll('[data-tab]'));
@@ -307,7 +322,7 @@ function enterScene(){
   if(playing)canvas.focus({preventScroll:true});
   else {instance.SendMessage('拆楼现场','Workshop','1');if(currentPage==='shop')paintWorkshop();}
 }
-window.yardFrame=key=>{yardEntry.frame(key);enterScene();};
+window.yardFrame=(key,context)=>{gameAudio=context;yardEntry.frame(key);enterScene();};
 function startYard(u){instance=u;enterScene();}
 
 function utilityPanelOpen(){return Boolean(document.querySelector('.utility-panel[open]'));}
