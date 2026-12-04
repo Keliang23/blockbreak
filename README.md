@@ -16,6 +16,12 @@
 - **试试黑洞**　拆楼能攒经验。到 3 级后，在现场切换「敲击」和「黑洞」。敲击会打飞碎块，黑洞会吞掉点中位置附近的构件。「工坊」里能看到两种方式各自的等级和范围。
 - **再拆一次**　遇到喜欢的建筑，打开「种子」复制代码，发给朋友。输入同一个种子，就能从完好状态再拆一次。
 
+### 免责声明
+
+《拆楼现场》是独立制作的娱乐游戏。建筑造型、材料表现和坍塌效果经过艺术处理，请勿用于现实中的建筑安全评估或拆除作业。游戏中出现的地标和虚构场景仅供游玩，与相关业主、机构或原作权利人没有合作或代言关系。
+
+游戏进度保存在当前浏览器。清除本站数据会同时清除存档。字体和录音的使用许可见[素材声明](NOTICE.txt)。如有隐私或权利方面的问题，可[联系开发者](mailto:keliangzhu42@gmail.com)。
+
 ## How to play
 
 Break a window, then knock out the floor behind it and see what comes down. Your next building might be a twisting glass tower, a hulking Brutalist block, or even a spaceship.
@@ -29,3 +35,9 @@ Break a window, then knock out the floor behind it and see what comes down. Your
 - **Move on when you like.** Once the arrow appears on the right, click it for the next building, or stay to see how the last few floors fall.
 - **Try the black hole.** Demolition earns XP. At level 3, you can switch between **Strike** and **Black hole** in the Yard. A strike sends debris flying. The black hole swallows pieces near the spot you hit. The Workshop shows the rank and reach of each tool.
 - **Take another shot.** Found a building you like? Open **Seed** and copy its code to share with a friend. Entering the same seed brings back the intact building.
+
+### Disclaimer
+
+Blockbreak is an independent game made for entertainment. Its buildings, materials, and collapses are stylized simulations. They should not be used to assess real buildings or plan demolition work. The landmarks and fictional settings appear for gameplay. Their owners, the organizations associated with them, and the original rights holders have no affiliation with the game and do not endorse it.
+
+Progress is saved in this browser. Clearing site data erases the save. The [asset notices](NOTICE.txt) list the licenses for fonts and sound recordings. For privacy or rights questions, [contact the developer](mailto:keliangzhu42@gmail.com).
