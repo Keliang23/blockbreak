@@ -1,5 +1,6 @@
 let muted=false,audio,master,inside;
 const voices={},clipBags={};
+let crackSources=[];
 const between=(lo,hi)=>lo+Math.random()*(hi-lo);
 let lastTickSound=-1,lastBreak=-1,lastFlake=-1,lastCrumb=-1,lastDrop=-1,quietUntil=-1;
 function armSound(){
@@ -30,21 +31,33 @@ function armSound(){
         return {buf,gain:Math.min(.96/Math.max(.01,peak),.105/Math.sqrt(power/out.length))};
       });
     }
+    let offset=0;
+    crackSources=waxBreakSourceCounts.map(count=>{
+      const clips=voices.waxBreak.slice(offset,offset+count);
+      offset+=count;return clips;
+    });
   }
   if(audio.state==="suspended" || audio.state==="interrupted")audio.resume().catch(()=>{});
 }
-function nextClip(group){
-  const clips=voices[group],bag=clipBags[group]??={order:[],last:-1};
+function drawIndex(key,count){
+  const bag=clipBags[key]??={order:[],last:-1};
   if(!bag.order.length){
-    bag.order=clips.map((_,i)=>i);
-    for(let i=clips.length-1;i>0;i--){
+    bag.order=Array.from({length:count},(_,i)=>i);
+    for(let i=count-1;i>0;i--){
       const j=Math.floor(Math.random()*(i+1));
       [bag.order[i],bag.order[j]]=[bag.order[j],bag.order[i]];
     }
     const end=bag.order.length-1;
     if(end>0 && bag.order[end]===bag.last)[bag.order[end],bag.order[0]]=[bag.order[0],bag.order[end]];
   }
-  bag.last=bag.order.pop();return clips[bag.last];
+  bag.last=bag.order.pop();return bag.last;
+}
+function nextClip(group){
+  if(group==="waxBreak"){
+    const source=drawIndex("crackSource",crackSources.length),clips=crackSources[source];
+    return clips[drawIndex("crackTake"+source,clips.length)];
+  }
+  return voices[group][drawIndex(group,voices[group].length)];
 }
 function recording(group,level,rate,cutoff,delay=0,portion=1){
   if(muted||!audio||audio.state==="closed")return;
