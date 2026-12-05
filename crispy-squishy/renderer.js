@@ -577,6 +577,10 @@ function createScene(canvas){
   const mix=travel && filling.knead(cell,dest?.center||plus(cell.center,delta),travel,cells);
   body.drag(cell,delta,dest);return mix;
  },
+ spread(a,b,da,db){
+  const toBody=([x,y])=>rotateAroundY([x,y*Math.cos(pitch),-y*Math.sin(pitch)],-yaw);
+  body.spread(a,b,toBody(da),toBody(db));
+ },
  pinchFold(a,b,gap,travel){
   if(!body.tacky || !a || !b || a===b || Math.min(a.damage,b.damage)<.50)return false;
   const pa=body.position(a),pb=body.position(b);

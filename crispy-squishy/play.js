@@ -2,6 +2,7 @@ const $=id=>document.getElementById(id),canvas=$("game"),contacts=new Map();
 let current=samples[0],scene=null,recipes=[...samples],page="site",gesture="idle";
 let holdStart=0,startGap=0,angle=0,target=0,pressure=0,peak=0,nextWet=0,frame=0;
 let touched=[],lastContacts=[],hintTimer,lastForceTime=0;
+let closestGap=0;
 const progress={xp:0,flows:0,made:0};
 try{
  const saved=JSON.parse(localStorage.getItem("crispy-squishy-progress")||"{}");
@@ -55,11 +56,11 @@ function requestDraw(){if(scene && !frame && page==="site")frame=requestAnimatio
 function draw(t){
  frame=0;if(!scene || page!=="site")return;
  if(gesture==="mouse")target=Math.max(target,clamp(limits[current.shell]+.13+(t-holdStart)/1050));
- if(gesture==="hold" || gesture==="key")target=clamp((t-holdStart-245)/1160);
- if(gesture==="hold" || gesture==="key" || gesture==="pinch" || gesture==="mouse")applyForce(t);
+ if(gesture==="key")target=clamp((t-holdStart-245)/1160);
+ if(gesture==="key" || gesture==="pinch" || gesture==="mouse")applyForce(t);
  pressure+=(target-pressure)*.34;if(Math.abs(target-pressure)<.001)pressure=target;
  const falling=scene.render(pressure,angle,t,lastContacts);
- if(falling || pressure!==target || ((gesture==="hold"||gesture==="key"||gesture==="mouse") && target<1))requestDraw();
+ if(falling || pressure!==target || scene.body.spreadGrips.length || ((gesture==="key"||gesture==="mouse") && target<1))requestDraw();
 }
 function begin(mode,cells){
  gesture=mode;touched=[...new Set(cells.filter(Boolean))];lastContacts=touched;holdStart=performance.now();target=peak=0;
@@ -107,12 +108,19 @@ function applyForce(time){
  if(scored)save();hud();
 }
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function startTouch(p,poke){
+ p.startX=p.x;p.startY=p.y;p.travel=0;
+ begin(p.cell?"rub":"orbit",[p.cell]);
+ if(p.cell && poke){
+  target=limits[current.shell]+.22;pressure=Math.max(pressure,.24);applyForce(holdStart);
+  if(p.cell.damage>=.94)coreSound();
+ }
+}
 canvas.onpointerdown=e=>{
  const mouse=e.pointerType==="mouse",orbit=mouse && (e.button===2 || (e.button===0 && e.shiftKey));
- if(!scene || page!=="site" || (e.button!==0 && !orbit) || contacts.size>=2 || (mouse && contacts.size))return;
+ if(!scene || page!=="site" || (mouse && e.button!==0 && !orbit) || contacts.size>=2 || (mouse && contacts.size))return;
  const pos=scene.point(e.clientX,e.clientY),cell=scene.hit(pos,!mouse);
  const wet=!orbit && !contacts.size && scene.filling.fluid && !scene.hit(pos,false) && scene.trayPoint(pos,true);
- if(!mouse && !wet && !cell && Math.hypot(...pos)>1.48)return;
  if(gesture==="stir" && contacts.size)return;
  e.preventDefault();if(!orbit)armSound();canvas.setPointerCapture(e.pointerId);
  const p={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,cell,canPull:scene.body.tacky && cell?.damage>.38};
@@ -125,9 +133,12 @@ canvas.onpointerdown=e=>{
    begin("mouse",[cell]);target=limits[current.shell]+.13;pressure=Math.max(.12,pressure);
    applyForce(holdStart);
   }
- }else if(contacts.size===1){angle=0;begin(cell?"hold":"orbit",[cell]);}
+ }else if(contacts.size===1){angle=0;startTouch(p,true);}
  else{
-  const [a,b]=contacts.values();startGap=distance(a,b);angle=Math.atan2(a.y-b.y,b.x-a.x);
+  const [a,b]=contacts.values();startGap=closestGap=distance(a,b);angle=Math.atan2(a.y-b.y,b.x-a.x);
+  for(const finger of [a,b]){
+   finger.origin=scene.point(finger.x,finger.y);finger.cell=scene.hit(finger.origin);
+  }
   scene.releasePull();begin("pinch",[a.cell,b.cell]);
  }
 };
@@ -140,9 +151,21 @@ canvas.onpointermove=e=>{
   p.tray=dst;requestDraw();return;
  }
  if(gesture==="pinch"){
-  const [a,b]=contacts.values();target=clamp((startGap-distance(a,b))/Math.max(24,startGap*.51));
+  const [a,b]=contacts.values(),gap=distance(a,b),pa=scene.point(a.x,a.y),pb=scene.point(b.x,b.y);
+  if(!a.cell || !b.cell || a.cell===b.cell){
+   if(a.cell && a.cell===b.cell)p.cell=scene.hit(p===a?pa:pb)||p.cell;
+   a.cell??=scene.hit(pa);b.cell??=scene.hit(pb);
+   touched=lastContacts=[...new Set([a.cell,b.cell].filter(Boolean))];
+  }
+  angle=Math.atan2(a.y-b.y,b.x-a.x);
+  if(gap<=closestGap){closestGap=gap;a.origin=pa;b.origin=pb;}
+  target=clamp((startGap-gap)/Math.max(24,startGap*.51));
   applyForce(performance.now());
-  const pa=scene.point(a.x,a.y),pb=scene.point(b.x,b.y);
+  if(gap>closestGap+3 && a.cell && b.cell && a.cell!==b.cell){
+   scene.spread(a.cell,b.cell,[pa[0]-a.origin[0],pa[1]-a.origin[1]],[pb[0]-b.origin[0],pb[1]-b.origin[1]]);
+   requestDraw();return;
+  }
+  if(scene.body.spreadGrips.length)scene.releasePull();
   const travel=Math.hypot(dx,dy)*2.92/canvas.clientHeight;
   const fold=scene.pinchFold(a.cell,b.cell,Math.hypot(pa[0]-pb[0],pa[1]-pb[1]),travel);
   if(fold?.mix)rubSound(fold.mix.chips,travel,fold.mix.embedded);
@@ -155,10 +178,21 @@ canvas.onpointermove=e=>{
     applyForce(performance.now());
    }
   }
-  if(gesture==="hold" && Math.hypot(p.x-p.startX,p.y-p.startY)>6){
-   if(scene.body.tacky && p.cell?.damage>.38){gesture="stretch";coreSound();}
-   else if(target<limits[current.shell]){gesture="orbit";target=0;}
-
+  if(gesture==="rub"){
+   const travel=Math.hypot(dx,dy);
+   p.travel+=travel;
+   if(scene.body.tacky && p.cell.damage>.38 && distance(p,{x:p.startX,y:p.startY})>3){
+    gesture="stretch";coreSound();
+   }else if(p.travel>=5){
+    const cell=scene.hit(scene.point(p.x,p.y),false);
+    if(cell){
+     p.cell=cell;touched=lastContacts=[cell];peak=limits[current.shell];
+     target=peak+Math.min(.18,p.travel/85);applyForce(performance.now());
+     if(cell.damage>=.94)rubSound(.1,p.travel*2.92/canvas.clientHeight);
+     p.startX=p.x;p.startY=p.y;
+    }
+    p.travel=0;
+   }
   }
   if(gesture==="stretch"){
    const start=scene.point(p.startX,p.startY),here=scene.point(p.x,p.y);
@@ -177,10 +211,19 @@ function release(e){
  }
  const stuck=scene?.releasePull(e.type==="pointerup" && gesture==="stretch");
  if(stuck){flash("夹心黏住了");coreSound();}
- delete canvas.dataset.cursor;contacts.delete(e.pointerId);gesture="idle";target=0;touched=[];requestDraw();
+ delete canvas.dataset.cursor;contacts.delete(e.pointerId);
+ if(gesture==="pinch" && contacts.size){
+  const p=contacts.values().next().value;p.cell=scene.hit(scene.point(p.x,p.y));startTouch(p,false);
+ }else{gesture="idle";target=0;touched=[];requestDraw();}
 }
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release;
+for(const event of ["pointerup","touchend"]){
+ canvas.addEventListener(event,armSound,{capture:true,passive:true});
+}
+document.addEventListener("visibilitychange",()=>{
+ if(!document.hidden && audio && !muted)armSound();
+});
 canvas.onkeydown=e=>{
  if(!scene)return;
  if(e.code==="Space"){e.preventDefault();if(!e.repeat){armSound();angle=0;begin("key",[scene.hit([0,.08])]);}}
@@ -190,7 +233,7 @@ canvas.onkeyup=e=>{if(e.code==="Space")stopGesture();};canvas.onblur=()=>{if(ges
 window.addEventListener("blur",stopGesture);
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>navigate(b.dataset.tab));
 $("sound").onclick=()=>{
- muted=!muted;if(!muted)armSound();if(master)master.gain.value=muted?0:.68;
+ muted=!muted && audio?.state==="running";if(!muted)armSound();if(master)master.gain.value=muted?0:.68;
  $("sound").setAttribute("aria-pressed",String(!muted));const label=muted?"打开声音":"关闭声音";
  $("sound").setAttribute("aria-label",label);$("sound").title=label;
 };

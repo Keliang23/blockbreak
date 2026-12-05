@@ -2,6 +2,7 @@
 
 import base64
 import json
+import wave
 from pathlib import Path
 
 import numpy as np
@@ -92,6 +93,15 @@ if __name__ == '__main__':
     }
     for material in ('crumble', 'knead', 'peel'):
         banks[material] = [encode(soft_contact(material)) for _ in range(4)]
-    output = Path(__file__).resolve().parents[1] / 'original-foley.js'
+    project = Path(__file__).resolve().parents[1]
+    unity_audio = project / 'Crispy Squishy 3D' / 'Assets' / 'Squishy' / 'Audio'
+    if unity_audio.is_dir():
+        for group, file_stem in [('waxBreak', 'chocolate'), ('waxRub', 'knead'), ('waxCrumb', 'crumble')]:
+            for i in range(2):
+                with wave.open(str(unity_audio / f'{file_stem}{i}.wav'), 'rb') as clip:
+                    if (clip.getnchannels(), clip.getsampwidth(), clip.getframerate()) != (1, 2, RATE):
+                        raise ValueError(f'{file_stem}{i} requires mono 16-bit PCM at {RATE} Hz')
+                    banks[group][i] = base64.b64encode(clip.readframes(clip.getnframes())).decode('ascii')
+    output = project / 'original-foley.js'
     output.write_text('const foleyPCM=' + json.dumps(banks, separators=(',', ':')) + ';\n',
                       encoding='ascii')

@@ -3,7 +3,7 @@
 class SquishyBody {
   constructor(cells,kind){
     this.cells=cells;this.kind=kind;this.tacky=kind!=="foam";this.grip=null;this.bonds=[];
-    this.size=8;this.field=new Float32Array(this.size**3*4);this.weights=[];
+    this.spreadGrips=[];this.size=8;this.field=new Float32Array(this.size**3*4);this.weights=[];
     this.restGrid=[];this.gridEdges=[];
     const corners=new Map();
     for(const c of cells){
@@ -42,8 +42,22 @@ class SquishyBody {
     if(Math.hypot(...delta)>.32 && !dest)this.bonds=this.bonds.filter(b=>
       Math.min(Math.hypot(...minus(b.a.center,c.center)),Math.hypot(...minus(b.b.center,c.center)))>.36);
   }
+  spread(a,b,da,db){
+    if(a===b || !a || !b)return;
+    if(!this.spreadGrips.length){
+      this.spreadGrips=[a,b].map(c=>({c,start:c.shift.slice()}));
+    }
+    for(const [i,move] of [da,db].entries()){
+      const grip=this.spreadGrips[i],length=Math.hypot(...move);
+      grip.delta=plus(grip.start,times(move,1/Math.max(1,length/1.35)));
+    }
+    if(Math.hypot(...minus(da,db))>.38){
+      this.bonds=this.bonds.filter(bond=>![a,b].some(c=>
+        Math.min(Math.hypot(...minus(bond.a.center,c.center)),Math.hypot(...minus(bond.b.center,c.center)))<.36));
+    }
+  }
   release(stick){
-    const g=this.grip;this.grip=null;
+    const g=this.grip;this.grip=null;this.spreadGrips=[];
     if(!stick || !g?.dest || !this.tacky)return false;
     const a=g.c,b=g.dest;
     if(this.bonds.some(v=>v.a===a && v.b===b || v.a===b && v.b===a))return false;
@@ -117,9 +131,9 @@ class SquishyBody {
         attract(node,plus(minus(seam,node.center),bias),540,.12);
       }
     }
-    if(this.grip?.delta)attract(this.grip.c,this.grip.delta,590,.13+.12*clamp(Math.hypot(...this.grip.delta)));
-    if(this.kind==="clay" && this.grip?.delta){
-      const {c:anchor,delta}=this.grip;
+    for(const {c:anchor,delta} of this.grip?.delta?[this.grip]:this.spreadGrips){
+      attract(anchor,delta,590,.13+.12*clamp(Math.hypot(...delta)));
+      if(this.kind!=="clay")continue;
       for(const c of cells){
         const offset=minus(c.center,anchor.center);
         const work=dt*c.damage*Math.exp(-dot(offset,offset)/.19);

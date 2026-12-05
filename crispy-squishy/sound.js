@@ -6,6 +6,10 @@ function armSound(){
   if(muted)return;
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!AC)return;
+  if(navigator.maxTouchPoints && navigator.audioSession){
+    try{if(navigator.audioSession.type!=="playback")navigator.audioSession.type="playback";}catch{}
+  }
+  if(audio?.state==="closed")audio=null;
   if(!audio){
     audio=new AC();
     master=audio.createGain();master.gain.value=.68;
@@ -26,7 +30,7 @@ function armSound(){
       });
     }
   }
-  if(audio.state==="suspended")audio.resume().catch(()=>{});
+  if(audio.state==="suspended" || audio.state==="interrupted")audio.resume().catch(()=>{});
 }
 function nextClip(group){
   const clips=voices[group],bag=clipBags[group]??={order:[],last:-1};
