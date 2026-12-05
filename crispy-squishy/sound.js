@@ -98,7 +98,7 @@ function rubSound(chips,travel=.04,embedded=0){
     recording(current.fill==="clay"?"waxRub":"knead",.08+.09*drag,between(.76,.95),1650+650*drag,0,between(.32,.65));
     return;
   }
-  // A recorded stroke already contains several flakes rubbing against each other.
+  // Each stroke contains several flake contacts.
   // As they become embedded, both the level and the brightness of that stroke fall.
   recording("waxRub",.12+.21*grit+.07*drag,between(.84,1.01),2400+1850*grit,0,between(.78,1));
   if(chips>.075 && drag>.32){
