@@ -81,6 +81,7 @@ function applyForce(time){
   if(influence<.16)continue;
   const old=c.damage;
   c.damage=clamp(old+delta*1.85*influence/c.toughness);
+  if(old>.38 && !c.flight)c.groundIn+=(1-c.groundIn)*c.adhesion*delta*influence*.85;
   if(old>.55 && !c.flight)c.family.work+=delta*influence/c.family.members.length;
   if(current.shape==="seal" && !c.hinge && nearestFinger){
    const away=minus(c.center,nearestFinger.center);

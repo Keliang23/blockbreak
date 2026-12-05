@@ -357,9 +357,10 @@ function createScene(canvas){
   families=[...new Set(cells.map(c=>c.family))];
   const rng=seeded(r.seed);
   for(const c of cells){
-   c.toughness=.83+rng()*.38;c.twist=rng()-.5;c.clings=r.fill!=="foam" && rng()<(r.fill==="juice"?.49:.68);
+   c.toughness=.83+rng()*.38;c.twist=rng()-.5;
+   c.adhesion=({clay:1,slime:.97,jam:.88,juice:.77,foam:.30}[r.fill])*(.83+.17*rng());
+   c.groundIn=0;
    c.hull=c.ring.map(dir=>minus(fruitSurface(dir,r.shape),c.center));
-   if(r.shape==="seal" && r.fill==="clay" && Math.abs(c.twist)<.43)c.clings=true;
    c.pickVertices=new Float32Array(c.mesh.length/8*3);
    for(let i=0;i<c.mesh.length;i+=8)c.pickVertices.set(c.mesh.slice(i,i+3),i/8*3);
    c.reach=Math.max(...c.hull.map(p=>Math.hypot(...p)))+.12;
@@ -451,11 +452,24 @@ function createScene(canvas){
    }
   }
   for(const c of cells){
-   if(c.damage<.94 || c.clings || c.family.opening<1 || c.groundIn>.45)continue;
    if(!c.flight){
+    if(c.damage<.94 || c.family.opening<1 || c.groundIn>.28)continue;
+    if(!body.grip && !body.spreadGrips.length && c.adhesion>.5)continue;
+    // An isolated edge can peel under tension. Pressure against the core seats it.
+    const supported=[...c.neighbors].some(n=>!n.flight && n.damage<.67);
+    if(supported)continue;
+    const anchor=body.position(c);
+    let extension=0;
+    for(const n of c.neighbors){
+     if(n.flight)continue;
+     const rest=Math.hypot(...minus(c.center,n.center));
+     extension=Math.max(extension,Math.hypot(...minus(anchor,body.position(n)))/Math.max(.04,rest)-1);
+    }
+    const gravity=.07*Math.max(0,-c.dir[1]);
+    if(extension+gravity<c.adhesion*.54+c.groundIn*.85+pressure*.11)continue;
     const n=unit([c.dir[0]+c.twist*.16,0,c.dir[2]+.05]);
-    const speed=.13+pressure*.15+Math.abs(c.twist)*.23;
-    c.flight={yaw,pos:plus(body.position(c),times(c.dir,.025)),v:[n[0]*speed,.09+.15*pressure,n[2]*speed],
+    const speed=.025+Math.abs(c.twist)*.045;
+    c.flight={yaw,pos:anchor,v:[n[0]*speed,-.04,n[2]*speed],
      tilt:[0,0,0],spin:[1.2*c.dir[2]+c.twist*4,0,-1.5*c.dir[0]+c.twist],still:false};
    }
    const f=c.flight;if(f.still)continue;
@@ -537,15 +551,14 @@ function createScene(canvas){
    for(const c of cells){
     const family=c.family,split=family.opening;
     const d=family.damage+(c.damage-family.damage)*split,opening=d*d;
-    const k=(1-.065*opening-(d>=.085?.006:0))*(1-.91*(c.groundIn||0)*split);
-    const dir=mix3(family.dir,c.dir,split),tilt=[dir[2]*.56*opening,0,dir[0]*.39*opening];
+    const embedded=c.groundIn;
+    const k=(1-.085*opening-(d>=.085?.008:0))*(1-.36*embedded);
+    const dir=mix3(family.dir,c.dir,split);
+    const lift=(1-.86*c.adhesion)*(1-embedded)*opening;
+    const tilt=[dir[2]*.32*lift,0,-dir[0]*.32*lift];
     const side=unit(cross([0,1,0],dir));
-    let offset=plus(times(side,-.13*opening),times(dir,opening*.018));
-    if(c.clings && d>.5){
-     const fold=(d-.5)*2*split;
-     offset=plus(offset,plus(times(side,(c.twist>.0?1:-1)*.19*fold),times(c.dir,-.085*fold)));
-     tilt[0]+=c.dir[2]*.54*fold;tilt[2]-=c.dir[0]*.54*fold;
-    }
+    const seat=(1-lining)*(.35*opening+1.85*embedded);
+    let offset=plus(times(side,c.twist*.084*opening*(1-embedded)),times(dir,-seat));
     if(c.flight){
      offset=minus(c.flight.pos,c.center);tilt[0]=c.flight.tilt[0];tilt[2]=c.flight.tilt[2];
      scalar("movable",2);scalar("yaw",c.flight.yaw);

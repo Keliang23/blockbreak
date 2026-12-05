@@ -378,7 +378,7 @@ class FillingPhysics {
     for(const c of shells){
       if(c.flight || c.damage<.46)continue;
       const near=proximity(c.center);if(near<.10)continue;
-      const rubbed=(1-(c.groundIn||0))*near*amount*.65;
+      const rubbed=(1-c.groundIn)*near*amount*(.75+1.05*c.adhesion);
       c.groundIn=(c.groundIn||0)+rubbed;chips+=rubbed;
       c.family.work+=near*amount/c.family.members.length;
     }

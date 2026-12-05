@@ -1,4 +1,4 @@
-let muted=false,audio,master;
+let muted=false,audio,master,inside;
 const voices={},clipBags={};
 const between=(lo,hi)=>lo+Math.random()*(hi-lo);
 let lastTickSound=-1,lastBreak=-1,lastFlake=-1,lastCrumb=-1,lastDrop=-1,quietUntil=-1;
@@ -12,7 +12,8 @@ function armSound(){
   if(audio?.state==="closed")audio=null;
   if(!audio){
     audio=new AC();
-    master=audio.createGain();master.gain.value=.68;
+    master=audio.createGain();master.gain.value=.76;
+    inside=audio.createGain();inside.connect(master);
     const compressor=audio.createDynamicsCompressor();
     compressor.threshold.value=-12;compressor.knee.value=8;compressor.ratio.value=3;
     compressor.attack.value=.003;compressor.release.value=.085;
@@ -55,68 +56,67 @@ function recording(group,level,rate,cutoff,delay=0,portion=1){
   lp.type="lowpass";lp.frequency.value=Math.min(audio.sampleRate*.47,cutoff*between(.84,1.16));lp.Q.value=.55;
   g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(volume,when+.001);
   g.gain.setValueAtTime(volume,end-Math.min(.009,length/speed*.32));g.gain.linearRampToValueAtTime(0,end);
-  source.connect(lp);lp.connect(g);g.connect(master);source.start(when,start,length);
+  source.connect(lp);lp.connect(g);g.connect(group==="waxRub"?inside:master);source.start(when,start,length);
   source.onended=()=>{source.disconnect();lp.disconnect();g.disconnect();};
 }
 function snapSound(force,small,split,loose,loadingRate=1){
   if(!audio||muted)return;
   const t=audio.currentTime,rate={thin:1.04,medium:.98,thick:.87}[current.shell];
+  if(split || small){
+    const hold=split?.16:.085;
+    quietUntil=Math.max(quietUntil,t+hold);
+    inside.gain.cancelScheduledValues(t);
+    inside.gain.setTargetAtTime(.12,t,.003);
+    inside.gain.setTargetAtTime(1,quietUntil,.032);
+  }
   if(split && t-lastBreak>.135){
-    lastBreak=t;quietUntil=t+.14;
+    lastBreak=t;
     const drive=clamp(loadingRate/3,.12,1),count=Math.min(2,Math.max(0,split-1)+Math.floor(small*.22));
-    recording("waxBreak",.79+.16*force,rate*(.94+.09*drive),5300+900*drive);
+    recording("waxBreak",.94+.17*force,rate*(.97+.06*drive),6600+900*drive);
     let delay=0;
     for(let i=0;i<count;i++){
       delay+=between(.019,.045)*(1.13-.26*drive);
       recording("waxCrumb",between(.23,.40)/(1+i*.55),rate*between(.90,1.06),between(3400,4950),delay);
     }
     navigator.vibrate?.(current.shell==="thick"?15:8);
-  }else if(small && t-lastTickSound>.05 && t>=quietUntil){
+  }else if(small && t-lastTickSound>.065 && t-lastBreak>.10){
     lastTickSound=t;
-    recording("waxCrumb",.17+.09*force,rate,4600);
+    recording(small>=2?"waxBreak":"waxCrumb",small>=2?.63+.10*force:.37,rate,6500);
   }
   if(loose && t-lastFlake>.085){
     lastFlake=t;
     recording("waxCrumb",.18+.07*force,rate*.96,4050,t<quietUntil?.084:0);
   }
 }
+let lastCore=-1;
 function coreSound(){
-  if(audio && audio.currentTime<quietUntil)return;
-  switch(current.fill){
-    case "foam": recording("crumble",.14,.68,950);break;
-    case "clay": recording("waxRub",.17,.91,1550,0,.72);break;
-    case "slime": recording("peel",.52,.89,4400);break;
-    case "juice": recording("knead",.29,1.02,2900);break;
-    default: recording("knead",.56,.88,3200);
-  }
+  if(!audio || muted || audio.currentTime<quietUntil || audio.currentTime-lastCore<.18)return;
+  lastCore=audio.currentTime;
+  recording("waxRub",current.fill==="foam"?.06:.11,between(.97,1.06),4700,0,.85);
 }
 let nextRub=-1,rubTravel=0;
 function rubSound(chips,travel=.04,embedded=0){
   if(!audio||muted)return;
   rubTravel=Math.min(.32,rubTravel+travel);
-  if(audio.currentTime<Math.max(quietUntil,nextRub) || rubTravel<.045)return;
+  if(audio.currentTime<Math.max(quietUntil,nextRub,lastCore+.12) || rubTravel<.075)return;
   const drag=clamp(rubTravel*4);rubTravel=0;
-  nextRub=audio.currentTime+between(.073,.136);
+  nextRub=audio.currentTime+between(.13,.24);
   const grit=clamp(chips*2.8+embedded);
   if(grit<.025){
-    recording(current.fill==="clay"?"waxRub":"knead",.08+.09*drag,between(.76,.95),1650+650*drag,0,between(.32,.65));
+    recording("waxRub",.045+.045*drag,between(.96,1.06),4300,0,between(.66,.95));
     return;
   }
   // Each stroke contains several flake contacts.
   // As they become embedded, both the level and the brightness of that stroke fall.
-  recording("waxRub",.12+.21*grit+.07*drag,between(.84,1.01),2400+1850*grit,0,between(.78,1));
+  recording("waxRub",.075+.09*grit+.035*drag,between(.95,1.07),4200+850*grit,0,between(.82,1));
   if(chips>.075 && drag>.32){
     recording("waxCrumb",.07+.10*grit,between(.84,1.01),3600,between(.019,.043));
   }
 }
 function liftSound(stretch){
   rubTravel=0;
-  if(!audio || muted || stretch<.10 || !scene?.body.tacky)return;
-  if(current.fill==="clay"){
-    recording("waxRub",.10+.12*clamp(stretch),.91,1950,0,.52);
-    return;
-  }
-  recording("peel",.14+.22*clamp(stretch),between(.72,1.08),1800+2100*clamp(stretch),0,between(.50,.88));
+  if(!audio || muted || audio.currentTime<quietUntil || stretch<.18 || !scene?.body.tacky)return;
+  recording("waxRub",.055+.05*clamp(stretch),between(.96,1.06),4000,0,.68);
 }
 function impactSound(kind,strength){
   if(muted||!audio||audio.state!=="running")return;
@@ -126,6 +126,6 @@ function impactSound(kind,strength){
     recording("waxCrumb",.10+.10*strength,1.06,3700);
   }else{
     if(t<quietUntil || t-lastDrop<(current.fill==="juice"?.11:.19))return;lastDrop=t;
-    recording("knead",.10+.15*strength,1.10,2000);
+    recording("waxRub",.06+.06*strength,1.04,3200);
   }
 }
